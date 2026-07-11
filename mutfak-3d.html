@@ -126,6 +126,32 @@ h1{font-size:clamp(22px,4.5vw,34px);margin:0 0 6px;font-weight:800;letter-spacin
 (function () {
 'use strict';
 
+/* ---- hata görünürlüğü: bir şey ters giderse ekranda söyle ---- */
+function fatal(msg) {
+  const p = document.querySelector('.panel');
+  if (p) p.innerHTML = '<div class="kicker">Hata</div><h1 style="font-size:22px">Simülasyon başlatılamadı</h1>' +
+    '<p class="sub" style="color:#e8b9a0">' + msg + '</p>' +
+    '<p class="sub">Dosyayı indirip Chrome / Safari / Edge gibi bir tarayıcıda açmayı deneyin.</p>';
+}
+window.addEventListener('error', e => {
+  const hud = document.getElementById('hud');
+  if (hud && !document.getElementById('errbar')) {
+    const b = document.createElement('div');
+    b.id = 'errbar';
+    b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:90vw;font:12px monospace;color:#ffb3a0;background:rgba(40,10,5,.85);padding:6px 10px;border-radius:6px;';
+    b.textContent = 'Hata: ' + (e.message || e.type);
+    document.body.appendChild(b);
+  }
+});
+if (!window.THREE) { fatal('3D motoru yüklenemedi (dosya eksik indirilmiş olabilir).'); return; }
+try {
+  const _t = document.createElement('canvas');
+  if (!_t.getContext('webgl') && !_t.getContext('experimental-webgl')) {
+    fatal('Bu tarayıcı/görüntüleyici WebGL desteklemiyor. Not: iPhone/iPad Dosyalar önizlemesi ve bazı uygulama içi önizlemeler 3D çalıştırmaz.');
+    return;
+  }
+} catch (err) { fatal('WebGL erişilemedi: ' + err.message); return; }
+
 /* =========================================================
    Yapıkon — 1. Adım Mutfak | 3D Yürünebilir Simülasyon
    Oda: 253 cm arka duvar (70 buzdolabı + 60 + 60 + 63 köşe)
@@ -766,6 +792,8 @@ function startSim() {
   }
 }
 startBtn.addEventListener('click', startSim);
+overlay.addEventListener('click', e => { if (e.target === overlay) startSim(); });
+overlay.addEventListener('touchend', e => { if (e.target === overlay || e.target === startBtn) { e.preventDefault(); startSim(); } });
 renderer.domElement.addEventListener('click', () => {
   if (!overlay.classList.contains('hidden')) return;
   if (!isTouch && !locked && renderer.domElement.requestPointerLock) {
